@@ -1,28 +1,62 @@
 const semver = require('semver');
 
-const all_versions = [
-    '5.8',
-    '5.10', '5.12', '5.14', '5.16', '5.18',
-    '5.20', '5.22', '5.24', '5.26', '5.28',
-    '5.30', '5.32', '5.34', '5.36', '5.38',
-    '5.40', '5.42',
-    'devel',
-];
-
 const available_versions = {
-    'perl': all_versions,
-    'perl-tester': all_versions,
-    'macos': all_versions,
-    'windows-strawberry': [
-        '5.14', '5.16', '5.18',
+    'perl':  [
+        '5.8',
+        '5.10', '5.12', '5.14', '5.16', '5.18',
+        '5.20', '5.22', '5.24', '5.26', '5.28',
+        '5.30', '5.32', '5.34', '5.36', '5.38',
+        '5.40', '5.42', '5.44',
+        'devel',
+    ],
+    'perl-buster': [
+        '5.8',
+        '5.10', '5.12', '5.14', '5.16', '5.18',
         '5.20', '5.22', '5.24', '5.26', '5.28',
         '5.30', '5.32', '5.34', '5.36', '5.38',
         '5.40',
     ],
+    'perl-bullseye': [
+        '5.30', '5.32', '5.34', '5.36', '5.38',
+        '5.40', '5.42', '5.44',
+    ],
+    'perl-bookworm': [
+        '5.36', '5.38',
+        '5.40', '5.42', '5.44',
+    ],
+    'perl-tester':  [
+        '5.8',
+        '5.10', '5.12', '5.14', '5.16', '5.18',
+        '5.20', '5.22', '5.24', '5.26', '5.28',
+        '5.30', '5.32', '5.34', '5.36', '5.38',
+        '5.40', '5.42',
+        'devel',
+    ],
+    'perl-trixie': [
+        '5.38',
+        '5.40', '5.42', '5.44',
+    ],
+    'macos':  [
+        '5.8',
+        '5.10', '5.12', '5.14', '5.16', '5.18',
+        '5.20', '5.22', '5.24', '5.26', '5.28',
+        '5.30', '5.32', '5.34', '5.36', '5.38',
+        '5.40', '5.42', '5.44',
+        'devel',
+    ],
+    'windows-strawberry': [
+        '5.14', '5.16', '5.18',
+        '5.20', '5.22', '5.24', '5.26', '5.28',
+        '5.30', '5.32', '5.34', '5.36', '5.38',
+        '5.40', '5.42',
+    ],
 };
 
+// Always reflects the 'perl' target's list — this is what "latest" resolves to
+// via decode_version (). Only target 'perl' is guaranteed to contain this
+// version in its output; other targets may not have it yet.
 function latest_stable_version () {
-    const stable = all_versions.filter ((v) => v !== 'devel');
+    const stable = available_versions['perl'].filter ((v) => v !== 'devel');
     return stable[stable.length - 1];
 }
 
@@ -78,8 +112,15 @@ function resolve_single_out (versions, single_out_input) {
             single_out = non_devel.shift () || null;
             break;
         case 'newest':
-        case 'latest':
             single_out = non_devel.pop () || null;
+            break;
+        case 'latest':
+            // Unlike 'newest', this is the latest Perl (target-agnostic,
+            // scoped to the 'perl' target's own list), not the newest entry
+            // of whatever (possibly since/until-filtered) list was passed in
+            // — it may not even be present in `versions`, same as an exact
+            // version input below.
+            single_out = latest_stable_version ();
             break;
         case 'devel':
             single_out = versions.includes ('devel') ? 'devel' : null;
